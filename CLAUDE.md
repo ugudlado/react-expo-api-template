@@ -93,8 +93,8 @@ pnpm db:studio                           # Open Drizzle Studio
 ### UI (apps/ui)
 
 - **Framework**: React 18 with Vite
-- **State**: Zustand with Immer middleware
-- **API**: Axios with request/response interceptors
+- **State**: Zustand with persist middleware (localStorage)
+- **API**: Centralized `apiRequest<T>()` fetch wrapper with `ApiError` class
 - **Error Handling**: React ErrorBoundary
 - **Styling**: Tailwind CSS
 
@@ -102,8 +102,27 @@ pnpm db:studio                           # Open Drizzle Studio
 
 - **Framework**: Expo SDK 54 with React Native
 - **Routing**: Expo Router (file-based)
-- **State**: Zustand with AsyncStorage persistence
-- **Offline**: Cached data with optimistic updates
+- **State**: Zustand with persist middleware (AsyncStorage)
+- **API**: Centralized `apiRequest<T>()` fetch wrapper with `ApiError` class
+
+### Unified API Access Pattern
+
+Both `apps/ui` and `apps/mobile` follow the same internal structure for API access (Weaver convention):
+
+```
+services/
+└── api.ts          # apiRequest<T>() wrapper + ApiError class + todoApi object
+store/
+├── todoStore.ts    # Zustand store with persist middleware + optimistic updates
+├── selectors.ts    # Granular state/action selectors
+├── hooks.ts        # Screen-specific hook bundles (useTodoListState, useTodo)
+└── index.ts        # Barrel export
+```
+
+- **Types**: Both apps import from `@todos/schema` — no local type duplication
+- **Storage**: Platform-specific `StateStorage` adapter (localStorage vs AsyncStorage)
+- **Persistence**: Only data state (`todos`) is persisted via `partialize`
+- **Optimistic updates**: Toggle and delete use optimistic updates with rollback on error
 
 ### Schema (packages/schema)
 
