@@ -8,10 +8,10 @@ import {
 } from 'react-native';
 import { Check, Trash2 } from 'lucide-react-native';
 import { colors, shadows } from '../theme';
-import { Todo } from '../types';
+import type { TodoResponse } from '@todos/schema';
 
 interface TodoItemProps {
-  todo: Todo;
+  todo: TodoResponse;
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
 }

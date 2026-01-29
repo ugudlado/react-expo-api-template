@@ -10,10 +10,8 @@ import {
 } from 'react-native';
 import { Plus } from 'lucide-react-native';
 import { colors, shadows } from '../theme';
-import { CreateTodoInput } from '../types';
-
 interface AddTodoFormProps {
-  onSubmit: (input: CreateTodoInput) => Promise<void>;
+  onSubmit: (title: string, description?: string) => Promise<void>;
   isSubmitting?: boolean;
 }
 
@@ -26,10 +24,7 @@ export function AddTodoForm({ onSubmit, isSubmitting = false }: AddTodoFormProps
     if (!title.trim()) return;
 
     try {
-      await onSubmit({
-        title: title.trim(),
-        description: description.trim() || undefined,
-      });
+      await onSubmit(title.trim(), description.trim() || undefined);
       setTitle('');
       setDescription('');
       setShowDescription(false);

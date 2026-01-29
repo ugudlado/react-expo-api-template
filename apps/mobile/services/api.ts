@@ -1,70 +1,68 @@
-/**
- * API service for todo operations
- * Connects to the @todos/server backend with logging
- */
-
-import { Todo, CreateTodoInput, UpdateTodoInput } from '../types';
+import type { CreateTodoInput, UpdateTodoInput, TodoResponse } from '@todos/schema';
 import { logger } from '../utils/logger';
 
-// Configure API base URL - update this based on your environment
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001';
 
-interface ApiResponse<T> {
+export interface ApiResponse<T> {
   success: boolean;
   data: T;
 }
 
-interface ApiErrorResponse {
-  success: false;
-  error: {
-    code: string;
-    message: string;
-  };
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public statusCode: number
+  ) {
+    super(message);
+    this.name = 'ApiError';
+  }
 }
 
-async function request<T>(
+/**
+ * Make an API request with fetch.
+ * Handles JSON serialization, error parsing, and request logging.
+ */
+export async function apiRequest<T>(
   endpoint: string,
-  options?: RequestInit
+  options: RequestInit = {}
 ): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`;
-  const method = options?.method || 'GET';
+  const method = options.method || 'GET';
   const startTime = Date.now();
 
   logger.api(method, endpoint);
 
   try {
     const response = await fetch(url, {
+      ...options,
       headers: {
         'Content-Type': 'application/json',
-        ...options?.headers,
+        ...(options.headers as Record<string, string>),
       },
-      ...options,
     });
 
     const duration = Date.now() - startTime;
     const json = await response.json();
 
     if (!response.ok) {
-      const error = json as ApiErrorResponse;
-      const errorMessage = error.error?.message || `API Error: ${response.status}`;
-
+      const errorMessage =
+        json.error?.message || json.error || `Request failed with status ${response.status}`;
       logger.logError('API request failed', new Error(errorMessage), {
         method,
         endpoint,
         status: response.status,
         duration,
-        errorCode: error.error?.code,
       });
-
-      throw new Error(errorMessage);
+      throw new ApiError(errorMessage, response.status);
     }
 
     logger.api(method, endpoint, response.status, duration);
     return (json as ApiResponse<T>).data;
   } catch (error) {
-    const duration = Date.now() - startTime;
+    if (error instanceof ApiError) throw error;
 
-    if (error instanceof TypeError && error.message === 'Network request failed') {
+    const duration = Date.now() - startTime;
+    if (error instanceof TypeError) {
       logger.logError('Network error - is the server running?', error, {
         method,
         endpoint,
@@ -72,67 +70,36 @@ async function request<T>(
         apiUrl: API_BASE_URL,
       });
     }
-
     throw error;
   }
 }
 
-export const api = {
-  /**
-   * Fetch all todos
-   */
-  getTodos: (): Promise<Todo[]> => {
-    logger.debug('Fetching all todos');
-    return request<Todo[]>('/api/todos');
-  },
+export const todoApi = {
+  getAll: (): Promise<TodoResponse[]> =>
+    apiRequest<TodoResponse[]>('/api/todos'),
 
-  /**
-   * Fetch a single todo by ID
-   */
-  getTodo: (id: string): Promise<Todo> => {
-    logger.debug('Fetching todo', { id });
-    return request<Todo>(`/api/todos/${id}`);
-  },
+  getById: (id: string): Promise<TodoResponse> =>
+    apiRequest<TodoResponse>(`/api/todos/${id}`),
 
-  /**
-   * Create a new todo
-   */
-  createTodo: (data: CreateTodoInput): Promise<Todo> => {
-    logger.debug('Creating todo', { title: data.title });
-    return request<Todo>('/api/todos', {
+  create: (data: CreateTodoInput): Promise<TodoResponse> =>
+    apiRequest<TodoResponse>('/api/todos', {
       method: 'POST',
       body: JSON.stringify(data),
-    });
-  },
+    }),
 
-  /**
-   * Update an existing todo
-   */
-  updateTodo: (id: string, data: UpdateTodoInput): Promise<Todo> => {
-    logger.debug('Updating todo', { id });
-    return request<Todo>(`/api/todos/${id}`, {
+  update: (id: string, data: UpdateTodoInput): Promise<TodoResponse> =>
+    apiRequest<TodoResponse>(`/api/todos/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
-    });
-  },
+    }),
 
-  /**
-   * Toggle todo completion status
-   */
-  toggleTodo: (id: string): Promise<Todo> => {
-    logger.debug('Toggling todo', { id });
-    return request<Todo>(`/api/todos/${id}/toggle`, {
+  toggle: (id: string): Promise<TodoResponse> =>
+    apiRequest<TodoResponse>(`/api/todos/${id}/toggle`, {
       method: 'PATCH',
-    });
-  },
+    }),
 
-  /**
-   * Delete a todo
-   */
-  deleteTodo: (id: string): Promise<void> => {
-    logger.debug('Deleting todo', { id });
-    return request<void>(`/api/todos/${id}`, {
+  delete: (id: string): Promise<void> =>
+    apiRequest<void>(`/api/todos/${id}`, {
       method: 'DELETE',
-    });
-  },
+    }),
 };

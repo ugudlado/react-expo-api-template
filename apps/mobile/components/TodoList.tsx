@@ -2,10 +2,10 @@ import React from 'react';
 import { FlatList, Text, View, StyleSheet, RefreshControl } from 'react-native';
 import { TodoItem } from './TodoItem';
 import { colors } from '../theme';
-import { Todo } from '../types';
+import type { TodoResponse } from '@todos/schema';
 
 interface TodoListProps {
-  todos: Todo[];
+  todos: TodoResponse[];
   isLoading: boolean;
   onRefresh: () => void;
   onToggle: (id: string) => void;
