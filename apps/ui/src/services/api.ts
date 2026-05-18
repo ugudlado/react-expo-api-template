@@ -46,12 +46,24 @@ export async function apiRequest<T>(
     });
 
     const duration = Date.now() - startTime;
-    const json = await response.json();
+
+    // Parse defensively: error responses from proxies/gateways are often
+    // non-JSON (HTML, empty body). A failed parse must not bypass the
+    // ApiError path below and lose the HTTP status.
+    let json: unknown = null;
+    try {
+      json = await response.json();
+    } catch {
+      json = null;
+    }
+
+    const errorBody = json as { error?: { message?: string } | string } | null;
 
     if (!response.ok) {
       const errorMessage =
-        json.error?.message ||
-        json.error ||
+        (typeof errorBody?.error === "object"
+          ? errorBody.error?.message
+          : errorBody?.error) ||
         `Request failed with status ${response.status}`;
       logger.logError("API request failed", new Error(errorMessage), {
         method,
@@ -63,6 +75,12 @@ export async function apiRequest<T>(
     }
 
     logger.api(method, endpoint, response.status, duration);
+    if (json === null) {
+      throw new ApiError(
+        `Expected JSON response but got an empty or invalid body (status ${response.status})`,
+        response.status,
+      );
+    }
     return (json as ApiResponse<T>).data;
   } catch (error) {
     if (error instanceof ApiError) throw error;
