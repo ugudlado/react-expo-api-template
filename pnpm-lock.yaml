@@ -386,9 +386,6 @@ importers:
       "@todos/schema":
         specifier: workspace:*
         version: link:../../packages/schema
-      axios:
-        specifier: ^1.12.2
-        version: 1.13.1
       class-variance-authority:
         specifier: ^0.7.1
         version: 0.7.1
@@ -404,9 +401,6 @@ importers:
       framer-motion:
         specifier: ^11.18.2
         version: 11.18.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      immer:
-        specifier: ^10.1.1
-        version: 10.2.0
       jsdom:
         specifier: ^26.1.0
         version: 26.1.0(bufferutil@4.0.9)
@@ -20781,7 +20775,8 @@ snapshots:
     dependencies:
       queue: 6.0.2
 
-  immer@10.2.0: {}
+  immer@10.2.0:
+    optional: true
 
   import-fresh@3.3.1:
     dependencies:

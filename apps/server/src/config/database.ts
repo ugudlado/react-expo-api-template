@@ -1,6 +1,6 @@
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
-import * as schema from '@todos/schema';
+import * as schema from "@todos/schema";
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
 
 export function createDatabase(connectionString: string) {
   const client = postgres(connectionString);

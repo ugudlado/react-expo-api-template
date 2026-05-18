@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { TodoList } from '../components/TodoList';
-import { useTodoStore } from '../stores/todoStore';
+import { useState } from "react";
+import { TodoList } from "../components/TodoList";
+import { useTodoStore } from "../store/todoStore";
+import { selectAddTodo, selectIsLoading } from "../store/selectors";
 
 export function TodosPage() {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const { addTodo, loading } = useTodoStore();
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const addTodo = useTodoStore(selectAddTodo);
+  const isLoading = useTodoStore(selectIsLoading);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -14,10 +16,10 @@ export function TodosPage() {
 
     try {
       await addTodo(title, description || undefined);
-      setTitle('');
-      setDescription('');
+      setTitle("");
+      setDescription("");
     } catch (error) {
-      console.error('Failed to create todo:', error);
+      console.error("Failed to create todo:", error);
     }
   };
 
@@ -65,10 +67,10 @@ export function TodosPage() {
 
           <button
             type="submit"
-            disabled={loading || !title.trim()}
+            disabled={isLoading || !title.trim()}
             className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
           >
-            {loading ? 'Adding...' : 'Add Todo'}
+            {isLoading ? "Adding..." : "Add Todo"}
           </button>
         </form>
       </div>

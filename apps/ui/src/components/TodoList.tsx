@@ -1,9 +1,16 @@
-import { useEffect } from 'react';
-import { useTodoStore } from '../stores/todoStore';
+import { useEffect } from "react";
+import { useTodoListState } from "../store/hooks";
 
 export function TodoList() {
-  const { todos, loading, error, fetchTodos, toggleTodo, deleteTodo, clearError } =
-    useTodoStore();
+  const {
+    todos,
+    isLoading,
+    error,
+    fetchTodos,
+    toggleTodo,
+    deleteTodo,
+    clearError,
+  } = useTodoListState();
 
   useEffect(() => {
     fetchTodos();
@@ -13,21 +20,21 @@ export function TodoList() {
     try {
       await toggleTodo(id);
     } catch (error) {
-      console.error('Failed to toggle todo:', error);
+      console.error("Failed to toggle todo:", error);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm('Are you sure you want to delete this todo?')) {
+    if (confirm("Are you sure you want to delete this todo?")) {
       try {
         await deleteTodo(id);
       } catch (error) {
-        console.error('Failed to delete todo:', error);
+        console.error("Failed to delete todo:", error);
       }
     }
   };
 
-  if (loading && todos.length === 0) {
+  if (isLoading && todos.length === 0) {
     return <div className="text-center py-4">Loading todos...</div>;
   }
 
@@ -67,8 +74,8 @@ export function TodoList() {
                       <h3
                         className={`text-lg font-medium ${
                           todo.completed
-                            ? 'line-through text-gray-400'
-                            : 'text-gray-900'
+                            ? "line-through text-gray-400"
+                            : "text-gray-900"
                         }`}
                       >
                         {todo.title}
@@ -76,7 +83,7 @@ export function TodoList() {
                       {todo.description && (
                         <p
                           className={`text-sm ${
-                            todo.completed ? 'text-gray-400' : 'text-gray-500'
+                            todo.completed ? "text-gray-400" : "text-gray-500"
                           }`}
                         >
                           {todo.description}
@@ -87,7 +94,7 @@ export function TodoList() {
                   <button
                     onClick={() => handleDelete(todo.id)}
                     className="text-red-600 hover:text-red-800 font-medium ml-4"
-                    disabled={loading}
+                    disabled={isLoading}
                   >
                     Delete
                   </button>

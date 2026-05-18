@@ -1,12 +1,12 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { TodoList } from '../TodoList';
-import { useTodoStore } from '../../stores/todoStore';
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { TodoList } from "../TodoList";
+import { useTodoListState } from "../../store/hooks";
 
-vi.mock('../../stores/todoStore');
+vi.mock("../../store/hooks");
 
-describe('TodoList', () => {
+describe("TodoList", () => {
   const mockFetchTodos = vi.fn();
   const mockToggleTodo = vi.fn();
   const mockDeleteTodo = vi.fn();
@@ -16,9 +16,9 @@ describe('TodoList', () => {
     vi.clearAllMocks();
     window.confirm = vi.fn(() => true);
 
-    vi.mocked(useTodoStore).mockReturnValue({
+    vi.mocked(useTodoListState).mockReturnValue({
       todos: [],
-      loading: false,
+      isLoading: false,
       error: null,
       fetchTodos: mockFetchTodos,
       toggleTodo: mockToggleTodo,
@@ -29,15 +29,15 @@ describe('TodoList', () => {
     });
   });
 
-  it('should fetch todos on mount', () => {
+  it("should fetch todos on mount", () => {
     render(<TodoList />);
     expect(mockFetchTodos).toHaveBeenCalledOnce();
   });
 
-  it('should display loading state', () => {
-    vi.mocked(useTodoStore).mockReturnValue({
+  it("should display loading state", () => {
+    vi.mocked(useTodoListState).mockReturnValue({
       todos: [],
-      loading: true,
+      isLoading: true,
       error: null,
       fetchTodos: mockFetchTodos,
       toggleTodo: mockToggleTodo,
@@ -48,22 +48,22 @@ describe('TodoList', () => {
     });
 
     render(<TodoList />);
-    expect(screen.getByText('Loading todos...')).toBeInTheDocument();
+    expect(screen.getByText("Loading todos...")).toBeInTheDocument();
   });
 
-  it('should display todos', () => {
-    vi.mocked(useTodoStore).mockReturnValue({
+  it("should display todos", () => {
+    vi.mocked(useTodoListState).mockReturnValue({
       todos: [
         {
-          id: '1',
-          title: 'Test Todo',
-          description: 'Test description',
+          id: "1",
+          title: "Test Todo",
+          description: "Test description",
           completed: false,
           createdAt: new Date(),
           updatedAt: new Date(),
         },
       ],
-      loading: false,
+      isLoading: false,
       error: null,
       fetchTodos: mockFetchTodos,
       toggleTodo: mockToggleTodo,
@@ -74,23 +74,23 @@ describe('TodoList', () => {
     });
 
     render(<TodoList />);
-    expect(screen.getByText('Test Todo')).toBeInTheDocument();
-    expect(screen.getByText('Test description')).toBeInTheDocument();
+    expect(screen.getByText("Test Todo")).toBeInTheDocument();
+    expect(screen.getByText("Test description")).toBeInTheDocument();
   });
 
-  it('should display completed todo with line-through', () => {
-    vi.mocked(useTodoStore).mockReturnValue({
+  it("should display completed todo with line-through", () => {
+    vi.mocked(useTodoListState).mockReturnValue({
       todos: [
         {
-          id: '1',
-          title: 'Completed Todo',
+          id: "1",
+          title: "Completed Todo",
           description: null,
           completed: true,
           createdAt: new Date(),
           updatedAt: new Date(),
         },
       ],
-      loading: false,
+      isLoading: false,
       error: null,
       fetchTodos: mockFetchTodos,
       toggleTodo: mockToggleTodo,
@@ -101,15 +101,15 @@ describe('TodoList', () => {
     });
 
     render(<TodoList />);
-    const title = screen.getByText('Completed Todo');
-    expect(title).toHaveClass('line-through');
+    const title = screen.getByText("Completed Todo");
+    expect(title).toHaveClass("line-through");
   });
 
-  it('should display error message', () => {
-    vi.mocked(useTodoStore).mockReturnValue({
+  it("should display error message", () => {
+    vi.mocked(useTodoListState).mockReturnValue({
       todos: [],
-      loading: false,
-      error: 'Failed to fetch todos',
+      isLoading: false,
+      error: "Failed to fetch todos",
       fetchTodos: mockFetchTodos,
       toggleTodo: mockToggleTodo,
       deleteTodo: mockDeleteTodo,
@@ -119,24 +119,24 @@ describe('TodoList', () => {
     });
 
     render(<TodoList />);
-    expect(screen.getByText('Failed to fetch todos')).toBeInTheDocument();
+    expect(screen.getByText("Failed to fetch todos")).toBeInTheDocument();
   });
 
-  it('should handle toggle todo', async () => {
+  it("should handle toggle todo", async () => {
     const user = userEvent.setup();
 
-    vi.mocked(useTodoStore).mockReturnValue({
+    vi.mocked(useTodoListState).mockReturnValue({
       todos: [
         {
-          id: '1',
-          title: 'Test Todo',
+          id: "1",
+          title: "Test Todo",
           description: null,
           completed: false,
           createdAt: new Date(),
           updatedAt: new Date(),
         },
       ],
-      loading: false,
+      isLoading: false,
       error: null,
       fetchTodos: mockFetchTodos,
       toggleTodo: mockToggleTodo,
@@ -148,29 +148,29 @@ describe('TodoList', () => {
 
     render(<TodoList />);
 
-    const checkbox = screen.getByRole('checkbox');
+    const checkbox = screen.getByRole("checkbox");
     await user.click(checkbox);
 
     await waitFor(() => {
-      expect(mockToggleTodo).toHaveBeenCalledWith('1');
+      expect(mockToggleTodo).toHaveBeenCalledWith("1");
     });
   });
 
-  it('should handle delete todo', async () => {
+  it("should handle delete todo", async () => {
     const user = userEvent.setup();
 
-    vi.mocked(useTodoStore).mockReturnValue({
+    vi.mocked(useTodoListState).mockReturnValue({
       todos: [
         {
-          id: '1',
-          title: 'Test Todo',
+          id: "1",
+          title: "Test Todo",
           description: null,
           completed: false,
           createdAt: new Date(),
           updatedAt: new Date(),
         },
       ],
-      loading: false,
+      isLoading: false,
       error: null,
       fetchTodos: mockFetchTodos,
       toggleTodo: mockToggleTodo,
@@ -182,18 +182,18 @@ describe('TodoList', () => {
 
     render(<TodoList />);
 
-    const deleteButton = screen.getByText('Delete');
+    const deleteButton = screen.getByText("Delete");
     await user.click(deleteButton);
 
     await waitFor(() => {
-      expect(mockDeleteTodo).toHaveBeenCalledWith('1');
+      expect(mockDeleteTodo).toHaveBeenCalledWith("1");
     });
   });
 
-  it('should display empty state message', () => {
+  it("should display empty state message", () => {
     render(<TodoList />);
     expect(
-      screen.getByText('No todos found. Add one to get started!'),
+      screen.getByText("No todos found. Add one to get started!"),
     ).toBeInTheDocument();
   });
 });

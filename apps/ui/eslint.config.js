@@ -20,6 +20,7 @@ export default tseslint.config(
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "module",
+      parserOptions: { tsconfigRootDir: import.meta.dirname },
       globals: { ...globals.browser },
     },
     plugins: {

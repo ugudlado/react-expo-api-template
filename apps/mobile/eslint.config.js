@@ -5,6 +5,9 @@ export default [
   ...expoConfig,
   {
     files: ["**/*.{ts,tsx,js,jsx}"],
+    languageOptions: {
+      parserOptions: { tsconfigRootDir: import.meta.dirname },
+    },
     rules: {
       "import/no-unresolved": "off",
     },
