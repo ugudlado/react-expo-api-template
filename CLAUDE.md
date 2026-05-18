@@ -82,6 +82,33 @@ pnpm db:studio                           # Open Drizzle Studio
 
 ## Architecture
 
+### Unified API Access Pattern (HL-84)
+
+Both web and mobile apps follow identical structure:
+
+```
+apps/{ui,mobile}/
+├── services/api.ts          # apiRequest<T>() + ApiError + todoApi methods
+├── store/
+│   ├── todoStore.ts         # Zustand persist + optimistic updates
+│   ├── selectors.ts         # Granular state selectors
+│   └── hooks.ts             # Screen hook bundles
+└── (types from @todos/schema)
+```
+
+**Key Patterns:**
+1. **Fetch wrapper**: Centralized error handling, timing, logging
+2. **ApiError class**: Structured errors with `statusCode` for classification
+3. **Optimistic updates**: Instant UI feedback with rollback on failure
+4. **Granular selectors**: Prevent unnecessary re-renders (e.g., `selectTodos`, `selectIsLoading`)
+
+**Platform Differences:**
+| Concern | Web | Mobile |
+|---------|-----|--------|
+| Storage | `localStorage` | `AsyncStorage` |
+| Env var | `VITE_API_URL` | `EXPO_PUBLIC_...` |
+| Logger | Browser console | RN console with emojis |
+
 ### Server (apps/server)
 
 - **Framework**: Express.js with TypeScript
@@ -93,36 +120,18 @@ pnpm db:studio                           # Open Drizzle Studio
 ### UI (apps/ui)
 
 - **Framework**: React 18 with Vite
-- **State**: Zustand with persist middleware (localStorage)
-- **API**: Centralized `apiRequest<T>()` fetch wrapper with `ApiError` class
-- **Error Handling**: React ErrorBoundary
+- **State**: Zustand with persist middleware + granular selectors
+- **API**: Fetch-based apiRequest<T>() wrapper (no Axios)
+- **Error Handling**: React ErrorBoundary + ApiError class
 - **Styling**: Tailwind CSS
 
 ### Mobile (apps/mobile)
 
 - **Framework**: Expo SDK 54 with React Native
 - **Routing**: Expo Router (file-based)
-- **State**: Zustand with persist middleware (AsyncStorage)
-- **API**: Centralized `apiRequest<T>()` fetch wrapper with `ApiError` class
-
-### Unified API Access Pattern
-
-Both `apps/ui` and `apps/mobile` follow the same internal structure for API access (Weaver convention):
-
-```
-services/
-└── api.ts          # apiRequest<T>() wrapper + ApiError class + todoApi object
-store/
-├── todoStore.ts    # Zustand store with persist middleware + optimistic updates
-├── selectors.ts    # Granular state/action selectors
-├── hooks.ts        # Screen-specific hook bundles (useTodoListState, useTodo)
-└── index.ts        # Barrel export
-```
-
-- **Types**: Both apps import from `@todos/schema` — no local type duplication
-- **Storage**: Platform-specific `StateStorage` adapter (localStorage vs AsyncStorage)
-- **Persistence**: Only data state (`todos`) is persisted via `partialize`
-- **Optimistic updates**: Toggle and delete use optimistic updates with rollback on error
+- **State**: Zustand with AsyncStorage persistence
+- **API**: Fetch-based apiRequest<T>() wrapper (same as web)
+- **Offline**: Cached data with optimistic updates
 
 ### Schema (packages/schema)
 
