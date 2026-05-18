@@ -22,7 +22,7 @@
     "build:types": "tsc -p tsconfig.build.json --emitDeclarationOnly",
     "dev": "tsx --watch --watch-preserve-output src/index.ts",
     "start": "NODE_ENV=production node dist/index.js",
-    "check": "tsc"
+    "check": "tsc -p tsconfig.build.json --noEmit"
   },
   "dependencies": {
     "@todos/schema": "workspace:*",
