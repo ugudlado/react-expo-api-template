@@ -42,12 +42,12 @@ pnpm dev:mobile    # Mobile app (Expo)
 
 ## Claude Workflow Commands
 
-| Command | Purpose |
-|---------|---------|
-| `/specify [description]` | Create Linear ticket, spec, tasks, worktree |
-| `/implement [LINEAR-ID]` | Execute tasks with review gates |
-| `/complete-feature [LINEAR-ID]` | Merge to main, cleanup worktree |
-| `/commit-group` | Organize commits logically |
+| Command                         | Purpose                                     |
+| ------------------------------- | ------------------------------------------- |
+| `/specify [description]`        | Create Linear ticket, spec, tasks, worktree |
+| `/implement [LINEAR-ID]`        | Execute tasks with review gates             |
+| `/complete-feature [LINEAR-ID]` | Merge to main, cleanup worktree             |
+| `/commit-group`                 | Organize commits logically                  |
 
 ## Commands
 
@@ -97,6 +97,7 @@ apps/{ui,mobile}/
 ```
 
 **Key Patterns:**
+
 1. **Fetch wrapper**: Centralized error handling, timing, logging
 2. **ApiError class**: Structured errors with `statusCode` for classification
 3. **Optimistic updates**: Instant UI feedback with rollback on failure
@@ -179,18 +180,20 @@ All packages include development logging:
 ## Platform-Specific Files
 
 Metro resolves files by platform extension:
+
 - `.web.tsx` - Web only
 - `.native.tsx` - iOS/Android only
 - `.tsx` - Fallback/shared
 
 ### Conditional Native Imports
+
 Never use runtime `require()` for native modules - Metro still bundles them.
 Use platform-specific files instead:
 
 ```typescript
 // BAD - Metro bundles both branches
-if (Platform.OS !== 'web') {
-  const { Something } = require('native-module');
+if (Platform.OS !== "web") {
+  const { Something } = require("native-module");
 }
 
 // GOOD - Use platform files
@@ -200,12 +203,16 @@ if (Platform.OS !== 'web') {
 
 ## Linear Integration
 
-**Team Name**: [YOUR_TEAM_NAME]
-**Team ID**: `[YOUR_TEAM_ID]`
-**Project Name**: [YOUR_PROJECT_NAME]
-**Project ID**: `[YOUR_PROJECT_ID]`
-**Ticket Prefix**: `[PREFIX]-`
-**Team URL**: https://linear.app/[YOUR_ORG]/team/[PREFIX]/all
+**Team Name**: TEMPLATE_TEAM
+**Team ID**: See .pi/project.yaml for configuration
+**Project Name**: TEMPLATE_PROJECT  
+**Ticket Prefix**: TEMPLATE-
+
+These linear credentials are configured via MCP tools. For custom setups:
+
+- Edit `.claude/settings.json` to enable/disable MCP tools
+- Configure `.pi/project.yaml` for Linear settings
+  **Team URL**: https://linear.app/[YOUR_ORG]/team/[PREFIX]/all
 
 Use this team and project when creating Linear tickets.
 
@@ -216,6 +223,17 @@ Use this team and project when creating Linear tickets.
 3. Check existing patterns before implementing new features
 4. API contracts are defined in `packages/schema/src/api/`
 5. Reusable components go in `packages/components/`
+
+## Pi Agent Extensions
+
+All pi-subagent extensions work deterministically when invoked:
+
+- `/specify [desc]` - Creates Linear ticket with spec and tasks
+- `/implement [ID]` - Executes with review gates
+- `/complete-feature [ID]` - Merges to main, cleans up
+- `/commit-group` - Organizes commits logically
+- `/todo [command]` - Manages todo list
+- `/remember [fact]` - Stores facts for persistence
 
 ## Known Issues
 

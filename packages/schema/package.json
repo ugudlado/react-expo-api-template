@@ -35,8 +35,8 @@
   },
   "dependencies": {
     "@neondatabase/serverless": "github:neondatabase/serverless",
-    "drizzle-orm": "^0.39.3",
+    "drizzle-orm": "0.39.3",
     "zod": "^3.25.76",
-    "postgres": "^3.4.7"
+    "postgres": "^3.4.5"
   }
 }
