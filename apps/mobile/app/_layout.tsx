@@ -1,34 +1,18 @@
-import { useEffect } from 'react';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { colors } from '../theme';
-import { logger } from '../utils/logger';
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Stack } from "expo-router";
+import { useState } from "react";
+
+import { AuthProvider } from "../src/auth";
 
 export default function RootLayout() {
-  useEffect(() => {
-    logger.info('Mobile app started', {
-      apiUrl: process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001',
-    });
-  }, []);
-
+  const [queryClient] = useState(
+    () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  );
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background.DEFAULT }}>
-      <StatusBar style="light" />
-      <Stack
-        screenOptions={{
-          headerStyle: {
-            backgroundColor: colors.background.DEFAULT,
-          },
-          headerTintColor: colors.text.primary,
-          headerTitleStyle: {
-            fontWeight: '600',
-          },
-          contentStyle: {
-            backgroundColor: colors.background.DEFAULT,
-          },
-        }}
-      />
-    </GestureHandlerRootView>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <Stack screenOptions={{ headerShown: false }} />
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }

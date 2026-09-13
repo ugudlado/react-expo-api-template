@@ -1,6 +1,3 @@
-# Environment
-.env
-
-# Expo generated
 .expo/
+.env
 expo-env.d.ts

@@ -1,8 +1,29 @@
 {
-  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "$schema": "https://unpkg.com/knip@6/schema.json",
   "workspaces": {
+    ".": {
+      "entry": ["scripts/*.mjs", "*.config.mjs"],
+      "project": ["scripts/**/*.mjs", "*.config.mjs"]
+    },
+    "apps/api": {
+      "entry": ["src/db/migrations/**/*.ts", "test/**/*.ts"],
+      "project": ["src/**/*.{ts,tsx}", "test/**/*.ts"]
+    },
+    "apps/web": {
+      "project": ["src/**/*.{ts,tsx,css}"]
+    },
     "apps/mobile": {
-      "ignoreDependencies": ["babel-preset-expo"]
+      "project": ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx}"],
+      "ignoreDependencies": ["expo-updates"]
+    },
+    "apps/mcp": {
+      "project": ["src/**/*.ts"]
+    },
+    "packages/contracts": {
+      "project": ["src/**/*.ts"]
+    },
+    "packages/api-client": {
+      "project": ["src/**/*.ts"]
     }
   }
 }

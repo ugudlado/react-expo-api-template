@@ -1,42 +1,12 @@
 {
   "expo": {
-    "name": "Todos",
-    "slug": "todos-mobile",
+    "name": "Signal desk",
+    "slug": "signal-desk",
+    "scheme": "signaldesk",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
-    "scheme": "todos-mobile",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#121212"
-    },
-    "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.todos.mobile"
-    },
-    "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#121212"
-      },
-      "package": "com.todos.mobile",
-      "edgeToEdgeEnabled": true
-    },
-    "web": {
-      "bundler": "metro",
-      "favicon": "./assets/favicon.png",
-      "output": "single",
-      "backgroundColor": "#121212"
-    },
-    "plugins": [
-      "expo-router",
-      "expo-font"
-    ],
-    "experiments": {
-      "typedRoutes": true
-    }
+    "plugins": ["expo-router", "expo-secure-store"],
+    "experiments": { "typedRoutes": true },
+    "web": { "bundler": "metro" }
   }
 }

@@ -1,52 +1,30 @@
-# Dependencies
-**/node_modules
-.pnpm-store
+node_modules/
+.pnpm-store/
 
-# Build outputs
-dist
-apps/server/public
-apps/ui/dist
-packages/schema/dist
-storybook-static
-
-# Environment & Config
-.env
-.env.local
-.envrc
-
-# OS Files
-.DS_Store
-
-# IDE
-.vscode
-.idea
-
-# Testing
-test-results
-test-results.json
-coverage
-
-# Build artifacts
-*.tar.gz
-vite.config.ts.*
+dist/
+build/
+coverage/
+playwright-report/
+test-results/
+.turbo/
+.eslintcache
 *.tsbuildinfo
 
-# Nx cache
-.nx/
+.env
+.env.*
+!.env.example
 
-# Development
-feature_worktrees/
-.container-use
+.worktrees/
+.tmp/
 
-# Playwright
-.playwright-mcp
-/playwright-report/
-/blob-report/
-/playwright/.cache/
-**/test-results.json
+.expo/
+.expo-shared/
+android/.gradle/
+ios/Pods/
+metro-*.log
 
-# Specs and Claude
-specs/
-specs-link
-specs-completed/
-.claude/settings.local.json
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
