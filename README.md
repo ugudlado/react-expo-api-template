@@ -1,140 +1,101 @@
-# Template Project
+# {{PROJECT_NAME}}
 
-Multi-package monorepo template with full-stack TypeScript setup.
+{{ONE_SENTENCE_PURPOSE}}
 
-## Project Structure
+| Field                    | Template value               |
+| ------------------------ | ---------------------------- |
+| Owner                    | {{OWNER}}                    |
+| Status                   | {{STATUS}}                   |
+| Last architecture review | {{LAST_ARCHITECTURE_REVIEW}} |
 
-```
-apps/
-├── server/      - Backend server (Express + Awilix DI)
-├── ui/          - Frontend UI application (React + Vite)
-└── mobile/      - Mobile app (Expo + React Native)
+## Purpose and context
 
-packages/
-├── components/  - Shared React components library
-└── schema/      - Database schema and types (Drizzle ORM)
-```
+This is a local-first TypeScript starter for web, mobile, API, PostgreSQL, and optional MCP work. Replace the reference announcements slice when the first real product feature is known.
 
-## Setup
+## Users and problem
 
-1. Install dependencies:
-```bash
-pnpm install
-```
+- Target users: {{TARGET_USERS}}
+- Problem: {{PROBLEM}}
+- Current workaround: {{CURRENT_WORKAROUND}}
 
-2. Configure environment:
-```bash
-# Copy .env.example files in each package
-cp apps/server/.env.example apps/server/.env
-cp packages/schema/.env.example packages/schema/.env
-# Edit with your database credentials
-```
+## Scope and non-goals
 
-3. Generate and run database migrations:
-```bash
-cd packages/schema
-pnpm db:generate
-pnpm db:migrate
-```
+- In scope: {{IN_SCOPE}}
+- Non-goals: {{NON_GOALS}}
+- Constraints: {{CONSTRAINTS}}
+- Success criteria: {{SUCCESS_CRITERIA}}
 
-## Development
+## Quick start
 
-### Web (Server + UI)
+1. Install Node `24.21.0` and enable Corepack.
+2. Search and replace `@starter/` with this project's package scope before adding workspace dependencies.
+3. Copy `.env.example` to `.env` and replace the placeholder secrets.
+4. Run `pnpm install`, then `pnpm db:up`, `pnpm db:migrate`, and `pnpm db:seed`.
+5. Start the apps with `pnpm dev`.
 
-Start server and UI concurrently:
-```bash
-pnpm dev
-```
+## Commands
 
-Or run individual packages:
-```bash
-# Server only
-pnpm --filter @todos/server dev
+| Command                                              | Purpose                                                                                                                                                                         |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                                           | Start web, mobile, and API development tasks.                                                                                                                                   |
+| `pnpm dev:mcp`                                       | Start the optional MCP stdio server.                                                                                                                                            |
+| `pnpm verify:fast`                                   | Format, lint, typecheck, Knip, and fast tests.                                                                                                                                  |
+| `pnpm verify`                                        | Full local verification. It starts Compose PostgreSQL, runs migration/seed/integration checks, starts the API using `API_PORT` (default 3000), then runs Playwright and builds. |
+| `pnpm db:up` / `pnpm db:down`                        | Start or stop local PostgreSQL.                                                                                                                                                 |
+| `pnpm db:migrate` / `pnpm db:seed` / `pnpm db:reset` | Run the API database commands.                                                                                                                                                  |
 
-# UI only
-pnpm --filter @todos/ui dev
-```
+## API documentation
 
-Access at http://localhost:3000 (UI) and http://localhost:3001 (API).
+The development API script exposes Scalar at `http://localhost:3000/docs` by default; use the configured `API_PORT` when it is overridden. It is generated from Fastify route schemas and is not enabled outside the development script.
 
-### Mobile (Expo)
+## Environment
 
-Mobile runs separately from web development:
+`.env.example` supplies local API, web, mobile, and PostgreSQL defaults. Keep `COOKIE_SECURE=false` only with a localhost web origin; the API rejects it for non-local origins. A physical phone cannot reach an API through its own `localhost`; set `EXPO_PUBLIC_API_BASE_URL` to the development machine's LAN address when using Expo Go or a device.
 
-```bash
-# Start Expo dev server
-pnpm dev:mobile
-```
+MCP is optional and excluded from `pnpm dev`. To run it, set `MCP_ACCESS_TOKEN` to a current local mobile-login access token and run `pnpm dev:mcp`. It is neither a seed credential nor a reusable token; do not commit it.
 
-This displays a QR code in the terminal. To test on your device:
-1. Install **Expo Go** app on your phone (iOS App Store / Google Play)
-2. Scan the QR code:
-   - **iOS**: Use the Camera app
-   - **Android**: Use the Expo Go app
-3. The app will load on your device
+## Seeded scenarios
 
-**Note**: Ensure the server is running (`pnpm --filter @todos/server dev`) and your device is on the same network.
+`pnpm db:seed` is deterministic and idempotent. The same local baseline serves development, demo, and E2E coverage:
 
-For simulators:
-```bash
-cd apps/mobile
-pnpm ios      # iOS Simulator
-pnpm android  # Android Emulator
+- User: `user@starter.local` / `StarterPass123!`
+- Admin: `admin@starter.local` / `StarterPass123!`
+- Announcement: `Welcome` at `2026-01-01T00:00:00.000Z`
+
+## Architecture
+
+```mermaid
+flowchart LR
+  K[packages/contracts] --> W[apps/web]
+  K --> M[apps/mobile]
+  K --> A[apps/api]
+  K --> X[apps/mcp]
+  K --> C[packages/api-client]
+  W --> C
+  M --> C
+  X --> C
+  C -->|HTTP| A
+  A -->|Kysely| P[(PostgreSQL)]
+  A -.-> N[announcements: replaceable reference slice]
 ```
 
-## Testing
+`packages/contracts` owns transport contracts. `packages/api-client` calls the API through injected `fetch`. Web, mobile, and MCP never import API internals; only the API owns Kysely and PostgreSQL.
 
-```bash
-# Run all unit tests
-pnpm test:unit
+## Auth and data flow
 
-# Run tests for changed packages only (Nx smart testing)
-pnpm test:changed
+Web uses opaque server-side cookie sessions. Mobile uses short-lived access tokens with rotating refresh tokens in SecureStore. Fastify routes validate shared contracts, authenticate and authorize callers, then call direct services. Services use repository factories; repositories map private database rows to contract-shaped models.
 
-# Run all tests including e2e
-pnpm test
+## Key decisions and change log
 
-# Run specific package tests
-cd apps/server
-pnpm test:unit
-```
+| Date              | Decision     |
+| ----------------- | ------------ |
+| {{DECISION_DATE}} | {{DECISION}} |
 
-## Building
+Update this log and `{{LAST_ARCHITECTURE_REVIEW}}` when architecture facts change.
 
-```bash
-# Build all packages
-pnpm build
+## Troubleshooting
 
-# Build specific package
-pnpm --filter @todos/server build
-```
-
-## Tech Stack
-
-- **Frontend (Web)**: React 18, Vite, Tailwind CSS, Zustand
-- **Frontend (Mobile)**: Expo SDK 54, React Native, Zustand
-- **Backend**: Express, Awilix (DI), Drizzle ORM
-- **Testing**: Vitest, Testing Library, Supertest
-- **Build**: Nx, esbuild, TypeScript
-- **Database**: PostgreSQL with Drizzle ORM
-
-## API Endpoints
-
-- `GET /api/todos` - List all todos
-- `GET /api/todos/:id` - Get todo by ID
-- `POST /api/todos` - Create new todo
-- `PUT /api/todos/:id` - Update todo
-- `PATCH /api/todos/:id/toggle` - Toggle todo completion
-- `DELETE /api/todos/:id` - Delete todo
-
-## Demo
-
-The project includes a demo Todo List application showcasing:
-- Full CRUD operations with toggle functionality
-- Multi-layer architecture (Repository → Service → Controller)
-- Unit tests at all layers (26 server tests, 16 UI tests)
-- Integration tests for API endpoints
-- React components with Zustand state management
-- Form validation with Zod schemas
-- Checkbox-based completion tracking
-- Mobile app with offline support and optimistic updates
+- `pnpm install --frozen-lockfile` requires the committed lockfile; regenerate it only after intentionally changing dependencies.
+- If PostgreSQL is unhealthy, run `pnpm db:down` and `pnpm db:up`, then inspect `pnpm db:logs`.
+- If `POSTGRES_PORT` is overridden, update the port in `DATABASE_URL` to match.
+- If Expo cannot reach the API, use a LAN URL instead of `localhost` and confirm the device and machine share a network.
