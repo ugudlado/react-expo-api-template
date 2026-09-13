@@ -7,6 +7,8 @@ playwright-report/
 test-results/
 .turbo/
 .expo/
+.claude/settings.local.json
+apps/mobile/expo-env.d.ts
 .worktrees/
 .tmp/
 pnpm-lock.yaml
