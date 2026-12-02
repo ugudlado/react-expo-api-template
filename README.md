@@ -89,7 +89,7 @@ pnpm test           # unit and API tests; no Docker needed
 pnpm verify:fast    # structure, format, lint, typecheck, Knip and tests
 ```
 
-`pnpm test:integration` needs PostgreSQL running (`pnpm db:up`).
+`pnpm test:integration` needs PostgreSQL running (`pnpm db:up`) and `.env`. Without a `DATABASE_URL` for a local database named `starter` or `*_test`, it skips itself and still reports success.
 
 Browser tests need Chromium once (add `--with-deps` on Linux):
 

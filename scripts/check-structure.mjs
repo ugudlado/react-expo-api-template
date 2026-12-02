@@ -68,7 +68,8 @@ if (!existsSync(claude)) {
     failures.push("CLAUDE.md must link to AGENTS.md");
 } else if (
   readFileSync(claude, "utf8").trim() !== "@AGENTS.md" &&
-  readFileSync(claude).compare(readFileSync(agents)) !== 0
+  (!existsSync(agents) ||
+    readFileSync(claude).compare(readFileSync(agents)) !== 0)
 ) {
   failures.push("CLAUDE.md must be @AGENTS.md, or a link or copy of AGENTS.md");
 }
