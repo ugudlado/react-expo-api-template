@@ -56,4 +56,4 @@ pnpm dev                                # web, mobile, API
 | Pre-commit (`.husky/`)          | lint-staged (Prettier, ESLint with zero warnings, related tests on staged files), then `knip`                                              |
 | CI (`.github/workflows/ci.yml`) | On push, pull request and manual dispatch: frozen-lockfile install, Chromium install, `pnpm verify`                                        |
 
-`check:structure` fails if source or JSON/YAML under `apps/` or `packages/` contains the word `todo`, `awilix`, `drizzle` or `nx` (any case), or if `.mcp.json` exists.
+`check:structure` fails if source or JSON/YAML under `apps/` or `packages/` contains the word `todo`, `awilix`, `drizzle` or `nx` (any case), or if `.mcp.json` or `CLAUDE.md` exists.
