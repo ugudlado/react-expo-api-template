@@ -32,6 +32,7 @@ Needs Node 24.21.0, pnpm 11.26.0 (Corepack) and Docker for PostgreSQL. All detai
 - Keep README, `docs/` and the env examples current when commands or architecture change. Never commit `.env` or real secrets; the seeded password is for local use only.
 - Template repo: keep it generic. Nothing runs from the main checkout and there is no deploy.
 
+<!-- prettier-ignore-start -->
 <!-- shared-rules:start v=246e2137 (synced from Hawkeye skills/project-setup/agent-files/shared-rules.md; edit it there) -->
 ## Shared rules (every project)
 
@@ -86,3 +87,4 @@ When a change alters what one of these says, update it in the same PR. Keep `AGE
 - **Fable reviews**: plans before implementation, and code and PRs before merge.
 - **Smaller models execute**: Sonnet by default, Haiku for mechanical edits, Opus for judgment-heavy execution (cross-cutting refactors, tricky merges, subtle debugging). The driver checks their result (runs the checks, reads the diff) before committing.
 <!-- shared-rules:end -->
+<!-- prettier-ignore-end -->
