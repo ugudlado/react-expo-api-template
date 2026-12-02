@@ -4,6 +4,20 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Expo SDK pins these; bump them with `npx expo install --fix` on an SDK upgrade.
+    ignore:
+      - dependency-name: "expo"
+        update-types:
+          ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "expo-*"
+      - dependency-name: "@expo/*"
+      - dependency-name: "react-native"
+      - dependency-name: "react-native-*"
+      - dependency-name: "@react-native/*"
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "react-test-renderer"
+      - dependency-name: "@types/react"
     groups:
       minor-and-patch:
         update-types:
