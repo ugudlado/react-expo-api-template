@@ -1,101 +1,118 @@
-# {{PROJECT_NAME}}
+# React, Expo and API template
 
-{{ONE_SENTENCE_PURPOSE}}
+A local-first TypeScript starter: React web app, Expo mobile app, Fastify API, PostgreSQL and an optional MCP server, in a pnpm + Turborepo workspace. It includes sign-in and a sample announcements feature. Architecture and conventions are in [AGENTS.md](AGENTS.md).
 
-| Field                    | Template value               |
-| ------------------------ | ---------------------------- |
-| Owner                    | {{OWNER}}                    |
-| Status                   | {{STATUS}}                   |
-| Last architecture review | {{LAST_ARCHITECTURE_REVIEW}} |
+## Starting a new project
 
-## Purpose and context
+1. Fill in [PRODUCT.md](PRODUCT.md) first.
+2. Rename the `@starter/` package scope across the repo before adding workspace dependencies, then run `pnpm install`.
+3. Replace this README's title and description.
+4. Replace the sample announcements slice with your first real feature.
+5. Keep [AGENTS.md](AGENTS.md) and this README current when the architecture or commands change.
 
-This is a local-first TypeScript starter for web, mobile, API, PostgreSQL, and optional MCP work. Replace the reference announcements slice when the first real product feature is known.
+## Prerequisites
 
-## Users and problem
+- Node `24.21.0`
+- pnpm `11.26.0`, via Corepack
+- Docker with Compose, for PostgreSQL
+- For mobile: a device or simulator that can run the Expo app
 
-- Target users: {{TARGET_USERS}}
-- Problem: {{PROBLEM}}
-- Current workaround: {{CURRENT_WORKAROUND}}
+## Setup
 
-## Scope and non-goals
-
-- In scope: {{IN_SCOPE}}
-- Non-goals: {{NON_GOALS}}
-- Constraints: {{CONSTRAINTS}}
-- Success criteria: {{SUCCESS_CRITERIA}}
-
-## Quick start
-
-1. Install Node `24.21.0` and enable Corepack.
-2. Search and replace `@starter/` with this project's package scope before adding workspace dependencies.
-3. Copy `.env.example` to `.env` and replace the placeholder secrets.
-4. Run `pnpm install`, then `pnpm db:up`, `pnpm db:migrate`, and `pnpm db:seed`.
-5. Start the apps with `pnpm dev`.
-
-## Commands
-
-| Command                                              | Purpose                                                                                                                                                                         |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                                           | Start web, mobile, and API development tasks.                                                                                                                                   |
-| `pnpm dev:mcp`                                       | Start the optional MCP stdio server.                                                                                                                                            |
-| `pnpm verify:fast`                                   | Format, lint, typecheck, Knip, and fast tests.                                                                                                                                  |
-| `pnpm verify`                                        | Full local verification. It starts Compose PostgreSQL, runs migration/seed/integration checks, starts the API using `API_PORT` (default 3000), then runs Playwright and builds. |
-| `pnpm db:up` / `pnpm db:down`                        | Start or stop local PostgreSQL.                                                                                                                                                 |
-| `pnpm db:migrate` / `pnpm db:seed` / `pnpm db:reset` | Run the API database commands.                                                                                                                                                  |
-
-## API documentation
-
-The development API script exposes Scalar at `http://localhost:3000/docs` by default; use the configured `API_PORT` when it is overridden. It is generated from Fastify route schemas and is not enabled outside the development script.
-
-## Environment
-
-`.env.example` supplies local API, web, mobile, and PostgreSQL defaults. Keep `COOKIE_SECURE=false` only with a localhost web origin; the API rejects it for non-local origins. A physical phone cannot reach an API through its own `localhost`; set `EXPO_PUBLIC_API_BASE_URL` to the development machine's LAN address when using Expo Go or a device.
-
-MCP is optional and excluded from `pnpm dev`. To run it, set `MCP_ACCESS_TOKEN` to a current local mobile-login access token and run `pnpm dev:mcp`. It is neither a seed credential nor a reusable token; do not commit it.
-
-## Seeded scenarios
-
-`pnpm db:seed` is deterministic and idempotent. The same local baseline serves development, demo, and E2E coverage:
-
-- User: `user@starter.local` / `StarterPass123!`
-- Admin: `admin@starter.local` / `StarterPass123!`
-- Announcement: `Welcome` at `2026-01-01T00:00:00.000Z`
-
-## Architecture
-
-```mermaid
-flowchart LR
-  K[packages/contracts] --> W[apps/web]
-  K --> M[apps/mobile]
-  K --> A[apps/api]
-  K --> X[apps/mcp]
-  K --> C[packages/api-client]
-  W --> C
-  M --> C
-  X --> C
-  C -->|HTTP| A
-  A -->|Kysely| P[(PostgreSQL)]
-  A -.-> N[announcements: replaceable reference slice]
+```sh
+corepack enable
+pnpm install
+cp .env.example .env
+cp apps/web/.env.example apps/web/.env
+pnpm db:up
+pnpm db:migrate
+pnpm db:seed
 ```
 
-`packages/contracts` owns transport contracts. `packages/api-client` calls the API through injected `fetch`. Web, mobile, and MCP never import API internals; only the API owns Kysely and PostgreSQL.
+If `db:migrate` cannot connect, PostgreSQL may still be starting. Wait a few seconds and run it again.
 
-## Auth and data flow
+- The root `.env` configures the API, PostgreSQL, MCP and `pnpm dev`. Replace the placeholder secrets before using it beyond local development.
+- `apps/web/.env` is required: the web app reads `VITE_API_BASE_URL` from it.
+- `apps/mobile/.env` is only needed when you run the mobile app on its own (copy `apps/mobile/.env.example` and set the address).
+- Keep `COOKIE_SECURE=false` only with a localhost `WEB_ORIGIN`. The API refuses to start otherwise.
+- A physical device cannot reach your machine through `localhost` or `127.0.0.1`. Set `EXPO_PUBLIC_API_BASE_URL` to the machine's LAN address: in the root `.env` for `pnpm dev`, in `apps/mobile/.env` when running mobile on its own.
 
-Web uses opaque server-side cookie sessions. Mobile uses short-lived access tokens with rotating refresh tokens in SecureStore. Fastify routes validate shared contracts, authenticate and authorize callers, then call direct services. Services use repository factories; repositories map private database rows to contract-shaped models.
+## Run
 
-## Key decisions and change log
+```sh
+pnpm dev                                # web, mobile and API
+pnpm --filter @starter/mobile start     # mobile only
+pnpm db:down                            # stop PostgreSQL
+```
 
-| Date              | Decision     |
-| ----------------- | ------------ |
-| {{DECISION_DATE}} | {{DECISION}} |
+- Web: `http://localhost:5173`
+- API: `http://localhost:3000` (`API_PORT`)
+- API docs (Scalar): `http://localhost:3000/docs`, in development only
 
-Update this log and `{{LAST_ARCHITECTURE_REVIEW}}` when architecture facts change.
+Seeded logins, both with password `StarterPass123!`:
 
-## Troubleshooting
+- User: `user@starter.local`
+- Admin (can publish): `admin@starter.local`
 
-- `pnpm install --frozen-lockfile` requires the committed lockfile; regenerate it only after intentionally changing dependencies.
-- If PostgreSQL is unhealthy, run `pnpm db:down` and `pnpm db:up`, then inspect `pnpm db:logs`.
-- If `POSTGRES_PORT` is overridden, update the port in `DATABASE_URL` to match.
-- If Expo cannot reach the API, use a LAN URL instead of `localhost` and confirm the device and machine share a network.
+### MCP (optional)
+
+The MCP server runs over stdio and is not part of `pnpm dev`. It needs a running API and `MCP_ACCESS_TOKEN`, a mobile access token that expires after 15 minutes. Get one from a mobile sign-in:
+
+```sh
+curl -s http://localhost:3000/auth/login \
+  -H 'content-type: application/json' \
+  -H 'x-client-platform: mobile' \
+  -d '{"email":"admin@starter.local","password":"StarterPass123!"}'
+```
+
+Put the returned `accessToken` in `.env` as `MCP_ACCESS_TOKEN`. Do not commit it. Then have your MCP client launch this from the repo root:
+
+```sh
+node --env-file=.env apps/mcp/node_modules/tsx/dist/cli.mjs apps/mcp/src/index.ts
+```
+
+`pnpm dev:mcp` runs the same server in watch mode for editing it. Watch mode treats stdin input as a restart request, so do not point a client at it.
+
+### Troubleshooting
+
+- PostgreSQL is unhealthy: run `pnpm db:down` and `pnpm db:up`, then check `pnpm db:logs`.
+- You changed `POSTGRES_PORT`: update the port in `DATABASE_URL` too.
+- You changed `API_PORT`: update `API_BASE_URL`, `EXPO_PUBLIC_API_BASE_URL` and `VITE_API_BASE_URL` too.
+- Web sign-in fails: open `http://localhost:5173`, not `127.0.0.1`. The origin must match `WEB_ORIGIN`.
+- Expo cannot reach the API: use the LAN address and put the device and machine on the same network.
+- `pnpm install --frozen-lockfile` fails: update the lockfile only if you changed dependencies on purpose.
+
+## Test
+
+```sh
+pnpm test           # unit and API tests; no Docker needed
+pnpm verify:fast    # structure, format, lint, typecheck, Knip and tests
+```
+
+`pnpm test:integration` needs PostgreSQL running (`pnpm db:up`) and `.env`. Without a `DATABASE_URL` for a local database named `starter` or `*_test`, it skips itself and still reports success.
+
+Browser tests need Chromium once (add `--with-deps` on Linux):
+
+```sh
+pnpm --filter @starter/web exec playwright install chromium
+```
+
+- `pnpm test:visual` runs on its own; it mocks the API.
+- `pnpm test:e2e` does not start an API. It needs a seeded one that allows the origin `http://127.0.0.1:5173`, which the default `pnpm dev` API does not.
+
+To run both browser suites with a suitable API started for you, stop `pnpm dev`, then:
+
+```sh
+pnpm db:up
+pnpm db:migrate
+pnpm db:seed
+node --env-file-if-exists=.env scripts/verify-browser.mjs
+```
+
+`pnpm verify` is the full check: `verify:fast`, database setup, integration tests, browser tests and builds. It needs `.env`, Docker and Chromium.
+
+For mobile, there is also a [manual smoke flow](apps/mobile/MAESTRO.md).
+
+## Deploy
+
+The template ships no deployment setup. If your project adds one, document it here.

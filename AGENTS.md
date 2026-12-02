@@ -1,72 +1,131 @@
-# Repository guidance
+# Repository guide
 
-Use pnpm only. This repository pins Node `24.21.0`, pnpm `11.26.0`, TypeScript `6.0.3`, Turbo `2.10.12`, ESLint and `@eslint/js` `9.39.5`, Prettier `3.9.6`, Knip `6.35.1`, Husky `9.1.7`, and lint-staged `17.5.1`.
+Local-first TypeScript starter: React web, Expo mobile, Fastify API, PostgreSQL and an optional MCP server, in a pnpm + Turborepo workspace. Announcements are a replaceable reference slice. Product purpose, users and non-goals: [PRODUCT.md](PRODUCT.md).
 
-Keep the initial workspace to `apps/web`, `apps/mobile`, `apps/api`, `apps/mcp`, `packages/contracts`, and `packages/api-client`. Do not create a shared package until two consumers need a stable ownership boundary.
+## Architecture
 
-## Architecture and imports
+```mermaid
+flowchart LR
+  K[packages/contracts] --> W[apps/web]
+  K --> M[apps/mobile]
+  K --> A[apps/api]
+  K --> X[apps/mcp]
+  K --> C[packages/api-client]
+  W --> C
+  M --> C
+  X --> C
+  C -->|HTTP| A
+  A -->|Kysely| P[(PostgreSQL)]
+  A -.-> N[announcements: replaceable reference slice]
+```
+
+Request flow: route (validate against contract schemas, authenticate) → service (authorize, business logic) → repository (Kysely) → PostgreSQL (`users`, `auth_tokens`, `announcements`). Errors are returned as `{ error: { code, message } }`.
+
+### Auth
+
+- Roles are `user` and `admin`. Registration creates a `user`. Announcement routes require authentication; publishing requires `admin`, checked in the service.
+- Passwords use argon2id. Session and mobile tokens are opaque random values; only their SHA-256 hashes are stored.
+- Web: 7-day server-side session in a signed, HttpOnly, SameSite=Lax cookie (`session`, or `__Host-session` when `COOKIE_SECURE=true`). Web register/login and cookie-authenticated mutations require `Origin` to equal `WEB_ORIGIN`.
+- Mobile (`x-client-platform: mobile`): 15-minute bearer access token and 30-day rotating refresh token, kept in SecureStore. Reusing a spent refresh token revokes its token family.
+- MCP: stdio server that sends `MCP_ACCESS_TOKEN`, a mobile access token, as a bearer token. It does not refresh it.
+- `COOKIE_SECURE=false` is accepted only when `WEB_ORIGIN` is `localhost` or `127.0.0.1`.
+
+## Directory map
+
+| Path                         | Contents                                                                                                |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `apps/api/src/routes/`       | Fastify routes; `schema.ts` converts Zod to JSON Schema                                                 |
+| `apps/api/src/services/`     | Business logic                                                                                          |
+| `apps/api/src/`              | `deps.ts` (composition root), `app.ts`, `server.ts`, `config.ts` (env), `docs.ts` (Scalar), `errors.ts` |
+| `apps/api/src/auth/`         | Hashing and token primitives                                                                            |
+| `apps/api/src/db/`           | Connection, row types, CLI, `migrations/`, `seeds/`                                                     |
+| `apps/api/src/repositories/` | Kysely queries                                                                                          |
+| `apps/api/test/`             | API tests; `pglite.ts` helper, `postgres.integration.test.ts`                                           |
+| `apps/web/`                  | React + Vite app in `src/`; Playwright specs and snapshots in `e2e/`                                    |
+| `apps/mobile/`               | Expo Router screens in `app/`, logic in `src/`, Jest tests in `test/`, manual smoke flow `MAESTRO.md`   |
+| `apps/mcp/`                  | MCP server (`list_announcements`, `publish_announcement`)                                               |
+| `packages/contracts/`        | Zod transport schemas and types                                                                         |
+| `packages/api-client/`       | Typed HTTP client                                                                                       |
+| `scripts/`                   | `check-structure.mjs`, `verify-browser.mjs`, `lint-staged-tests.mjs`                                    |
+| Root                         | `compose.yaml` (PostgreSQL), `turbo.json`, `pnpm-workspace.yaml` (version catalog), `.env.example`      |
+
+## Setup and run
+
+Needs Node `24.21.0`, Corepack/pnpm `11.26.0`, and Docker for PostgreSQL.
+
+```sh
+corepack enable
+pnpm install
+cp .env.example .env                    # replace placeholder secrets
+cp apps/web/.env.example apps/web/.env  # web requires VITE_API_BASE_URL
+pnpm db:up && pnpm db:migrate && pnpm db:seed
+pnpm dev                                # web, mobile, API
+```
+
+| Command         | Notes                                                                      |
+| --------------- | -------------------------------------------------------------------------- |
+| `pnpm dev:mcp`  | Watch mode; stdio clients get no reply (see README). Needs token and API   |
+| `pnpm db:down`  | Stop Compose services                                                      |
+| `pnpm db:logs`  | Follow PostgreSQL logs                                                     |
+| `pnpm db:reset` | Drop, migrate, seed; only a localhost database named `starter` or `*_test` |
+| `pnpm build`    | Build apps and packages (mobile: `expo export --platform all`)             |
+
+- Web: `http://localhost:5173`. API: `http://localhost:3000` (`API_PORT`).
+- API docs: `/docs` on the API, only when `NODE_ENV=development` (set by the API `dev` script).
+- A physical device needs `EXPO_PUBLIC_API_BASE_URL` set to the machine's LAN address.
+- Seeded logins: `user@starter.local` and `admin@starter.local`, password `StarterPass123!`.
+
+## Test, lint, typecheck
+
+| Command                 | Runs                                           | Needs                                              |
+| ----------------------- | ---------------------------------------------- | -------------------------------------------------- |
+| `pnpm lint`             | ESLint in every app and package                |                                                    |
+| `pnpm typecheck`        | TypeScript in every app and package            |                                                    |
+| `pnpm test`             | Vitest; Jest for mobile                        | See note below                                     |
+| `pnpm format:check`     | Prettier check (`pnpm format` writes)          |                                                    |
+| `pnpm knip`             | Unused files, exports and dependencies         |                                                    |
+| `pnpm check:structure`  | Required files/workspaces, stale paths/names   |                                                    |
+| `pnpm test:integration` | API `*.integration.test.ts`                    | Running PostgreSQL, `.env`                         |
+| `pnpm test:e2e`         | Web build, then Playwright except `@visual`    | Chromium, running API, seeded database (see below) |
+| `pnpm test:visual`      | Web build, then `@visual` screenshots (mocked) | Chromium                                           |
+
+- One workspace: `pnpm --filter @starter/<name> <lint|typecheck|test>`.
+- `pnpm test` also picks up the PostgreSQL integration test. It skips itself unless `DATABASE_URL` is in the environment and names a localhost `starter` or `*_test` database.
+- Install Chromium: `pnpm --filter @starter/web exec playwright install chromium`.
+- Playwright starts Vite on `127.0.0.1:5173` but not the API. For `test:e2e`, the API must allow `WEB_ORIGIN=http://127.0.0.1:5173`. `node --env-file-if-exists=.env scripts/verify-browser.mjs` starts such an API, then runs both Playwright suites; the database must already be migrated and seeded.
+
+## Checks that must pass
+
+| Gate                            | Runs                                                                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm verify:fast`              | `check:structure`, `format:check`, `lint`, `typecheck`, `knip`, `test`                                                                     |
+| `pnpm verify`                   | `verify:fast`, `db:up`, `db:migrate`, `db:seed`, `test:integration`, `scripts/verify-browser.mjs`, `build`. Needs Docker, `.env`, Chromium |
+| Pre-commit (`.husky/`)          | lint-staged (Prettier, ESLint with zero warnings, related tests on staged files), then `knip`                                              |
+| CI (`.github/workflows/ci.yml`) | On push, pull request and manual dispatch: frozen-lockfile install, Chromium install, `pnpm verify`                                        |
+
+`check:structure` fails if source or JSON/YAML under `apps/` or `packages/` contains the word `todo`, `awilix`, `drizzle` or `nx` (any case), or if `.mcp.json` exists.
+
+## Conventions
+
+### Toolchain and workspace
+
+- Use pnpm only.
+- Pinned: Node `24.21.0`, pnpm `11.26.0`, TypeScript `6.0.3`, Turbo `2.10.12`, ESLint and `@eslint/js` `9.39.5`, Prettier `3.9.6`, Knip `6.35.1`, Husky `9.1.7`, lint-staged `17.5.1`.
+- The initial workspace is `apps/web`, `apps/mobile`, `apps/api`, `apps/mcp`, `packages/contracts` and `packages/api-client`. Do not create a shared package until two consumers need a stable ownership boundary.
+
+### Architecture and imports
 
 - `packages/contracts` owns JSON-schema-representable Zod transport contracts. Database row types stay in `apps/api`.
 - `packages/api-client` depends on contracts and accepts an injected `fetch`.
-- Web, mobile, and MCP call the API through the client. They do not import API routes, services, repositories, or DB modules.
-- API routes validate boundary input, authenticate callers, call services, and return contract-shaped responses.
+- Web, mobile and MCP call the API through the client. They do not import API routes, services, repositories or DB modules.
+- API routes validate boundary input, authenticate callers, call services and return contract-shaped responses.
 - Scalar development docs derive from Fastify route schemas; do not maintain a separate API spec by hand.
 - Services are direct async functions with narrow `Pick<Deps, ...>` dependencies. Repositories are factory functions. Use `makeDeps(db, overrides?)` as the composition root; do not add a container.
-- Kysely, SQL, migrations, seeds, and the PostgreSQL connection remain in API repositories and DB setup.
+- Kysely, SQL, migrations, seeds and the PostgreSQL connection stay in API repositories and DB setup.
+- ESLint rejects API imports from clients, `kysely` and DB module imports from services, and explicit `any` (root config; mobile has its own).
 
-## Data, tests, and checks
+### Data and tests
 
-- Keep seed scenarios deterministic and idempotent for `development`, `demo`, and `e2e`; inject clocks where stable time matters.
-- Use Vitest for contracts, services, repositories, and web. Use Jest/jest-expo for mobile. Use `app.inject()` for API HTTP tests, PGlite for fast DB feedback, Compose PostgreSQL for integration parity, and Playwright for web E2E/visual checks.
-- Run the smallest relevant check while editing. Run `pnpm verify` before completion when the changed surface is ready for the full suite.
-
-## README maintenance contract
-
-Humans and agents update `README.md` in the same change when an app/package boundary, runtime flow, auth/data ownership, external service, required command, or major dependency changes. Also update `{{LAST_ARCHITECTURE_REVIEW}}` and the decision log. A test or implementation-only change that alters none of those facts does not need a README change. Keep the architecture diagram synchronized with the actual workspace and remove stale Todo or personal setup text.
-
-<!-- cc-profile:agents:start (generated) -->
-
-## Shared agent rules
-
-Every rule here traces to a real incident. Add rules only with an incident behind them; delete rules that stop firing.
-
-### Memory
-
-- Active multi-step work uses a **scratchpad slot** (agentmemory `memory_slot_*` / REST `/agentmemory/slot*`) keyed by ticket or `<repo>_<branch>` (`[a-z0-9_]`, e.g. `buzz_17`), shared by Cursor, Claude Code and Codex. Keep its Goal / State / Next steps / Key file paths / Dead ends current; in Claude Code the scratchpad mod logs each turn under `## Log`. Never delete a slot or save it to memory yourself: the user reviews it (`/scratchpad` in Claude Code) and saves or discards.
-- **Scoping**: `memory_save` does NOT derive the project from cwd — pass `project` explicitly (the repo's directory name, e.g. `paperclip-factory`) for project-specific memory; machine-wide knowledge uses no project plus concept tag `global`. Recall project-first, then global/unfiltered.
-- When continuing implementation after a prior agent session, treat recent agentmemory observations for the same project/topic as the default source of truth unless the code has since diverged.
-
-### Orchestration
-
-- The main agent plans, scopes, integrates, and resolves decisions; subagents execute concrete edits. Use the smaller/cheaper model for execution, the strongest model for conflict-laden merges, cross-cutting refactors, and subtle debugging.
-- **Route work by task type to the matching skill, not a bespoke per-agent file.** Skills are portable across coding agents (Claude Code, Cursor, Codex); per-harness subagent tool/MCP scoping is not. Use: `explorer` for investigating a bug, tracing code, or read-only impact analysis; `designer` for planning an approach or breaking work into tasks; `developer` for implementing a scoped change from a plan/brief; `code-reviewer` for reviewing a diff; `design-reviewer` for reviewing a design/plan before implementation. (2026-09-15, playr session: Cursor/Codex agent formats can't express tool restriction.)
-
-### Working rules
-
-- When a constraint has ambiguous units or type (length limit, field type, API shape), state the assumption explicitly before building — don't guess.
-- Before any destructive or scope-expanding change (removing files from git, changing tracked configs, deleting branches), state the rationale and confirm there isn't a smaller fix.
-- For tooling, library versions, or external APIs, verify instead of answering from memory — prefer context7 docs, else web search.
-- Before speccing tests, confirm the test tooling actually exists in the project (check package.json / lockfile) — don't assume a library is installed.
-- If you notice a security issue outside the task scope, flag it — don't silently fix it.
-- When you don't know something, say "I'm not sure about X" and propose how to verify it — never guess an answer.
-- Create worktrees under `.worktrees/<name>` inside the repo (gitignored), not an external directory.
-- Put repo-related scratch files in `.tmp/` inside the repo (gitignored), not `/tmp`. Doesn't override a harness's own per-session scratchpad.
-- This repo is self-sufficient: plugins, skills, MCP servers and these rules are declared here, not in user-global config. Need something new? Add it to this repo (`cc-profile`, `npx skills add`, `.mcp.json`).
-
-### Communication
-
-- Short responses by default; extremely concise when reporting — sacrifice grammar for concision. Conclusions first, reasoning after. Don't sugarcoat technical risks.
-- No cheerleading, no filler, no "great question".
-- Disagree when you have good reason; state your confidence.
-- If something is unclear, ask one focused question — not five.
-
-<!-- cc-profile:agents:end -->
-
-<!-- cc-profile:claude:start (generated) -->
-
-## Claude Code specifics
-
-- **Fable is the architect, not the builder.** When the main session runs Fable (or any Mythos-class model), it plans, designs, reviews, orchestrates, and resolves decisions; it does not write or edit code itself beyond trivial one-line fixes and config nudges. Every implementation, refactor, test-writing, exploration, and mechanical-edit task goes to a subagent (Agent tool): `model: "sonnet"` by default; `model: "opus"` only for judgment-heavy work. Fable verifies the subagent's result (run the checks, read the diff) and commits. (2026-09-02, loop-design session burning Fable tokens; 2026-09-03, narada restructure confirming the split.)
-- The harness's file memory (`memory/` + MEMORY.md) is for session-bootstrap pointers only. Full memory content belongs in agentmemory.
-
-<!-- cc-profile:claude:end -->
+- One seed baseline serves `development`, `demo` and `e2e`. Keep it deterministic and idempotent; inject clocks (`deps.clock`) where stable time matters.
+- Vitest for contracts, API client, services, repositories, MCP and web. Jest/jest-expo for mobile.
+- `app.inject()` for API HTTP tests, PGlite for fast database feedback, Compose PostgreSQL for integration parity, Playwright for web E2E and visual checks.

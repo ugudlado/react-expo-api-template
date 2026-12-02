@@ -14,6 +14,7 @@ const requiredRootFiles = [
   ".gitignore",
   ".node-version",
   "AGENTS.md",
+  "PRODUCT.md",
   "README.md",
   "compose.yaml",
   "eslint.config.mjs",
@@ -65,8 +66,12 @@ if (!existsSync(claude)) {
 } else if (lstatSync(claude).isSymbolicLink()) {
   if (readlinkSync(claude) !== "AGENTS.md")
     failures.push("CLAUDE.md must link to AGENTS.md");
-} else if (readFileSync(claude).compare(readFileSync(agents)) !== 0) {
-  failures.push("CLAUDE.md fallback differs from AGENTS.md");
+} else if (
+  readFileSync(claude, "utf8").trim() !== "@AGENTS.md" &&
+  (!existsSync(agents) ||
+    readFileSync(claude).compare(readFileSync(agents)) !== 0)
+) {
+  failures.push("CLAUDE.md must be @AGENTS.md, or a link or copy of AGENTS.md");
 }
 
 if (!foundationOnly) {
