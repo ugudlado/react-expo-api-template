@@ -1,10 +1,4 @@
-import {
-  existsSync,
-  lstatSync,
-  readFileSync,
-  readdirSync,
-  readlinkSync
-} from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const root = process.cwd();
@@ -59,20 +53,8 @@ for (const file of requiredRootFiles) {
 if (existsSync(join(root, ".mcp.json")))
   failures.push("stale .mcp.json exists");
 
-const claude = join(root, "CLAUDE.md");
-const agents = join(root, "AGENTS.md");
-if (!existsSync(claude)) {
-  failures.push("missing CLAUDE.md");
-} else if (lstatSync(claude).isSymbolicLink()) {
-  if (readlinkSync(claude) !== "AGENTS.md")
-    failures.push("CLAUDE.md must link to AGENTS.md");
-} else if (
-  readFileSync(claude, "utf8").trim() !== "@AGENTS.md" &&
-  (!existsSync(agents) ||
-    readFileSync(claude).compare(readFileSync(agents)) !== 0)
-) {
-  failures.push("CLAUDE.md must be @AGENTS.md, or a link or copy of AGENTS.md");
-}
+if (existsSync(join(root, "CLAUDE.md")))
+  failures.push("CLAUDE.md must not exist: AGENTS.md is the one agent file");
 
 if (!foundationOnly) {
   for (const workspace of requiredWorkspaces) {

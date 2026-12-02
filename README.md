@@ -1,6 +1,6 @@
 # React, Expo and API template
 
-A local-first TypeScript starter: React web app, Expo mobile app, Fastify API, PostgreSQL and an optional MCP server, in a pnpm + Turborepo workspace. It includes sign-in and a sample announcements feature. Architecture and conventions are in [AGENTS.md](AGENTS.md).
+A local-first TypeScript starter: React web app, Expo mobile app, Fastify API, PostgreSQL and an optional MCP server, in a pnpm + Turborepo workspace. It includes sign-in and a sample announcements feature. Architecture and conventions are in [docs/architecture.md](docs/architecture.md); agent rules are in [AGENTS.md](AGENTS.md).
 
 ## Starting a new project
 
@@ -8,7 +8,7 @@ A local-first TypeScript starter: React web app, Expo mobile app, Fastify API, P
 2. Rename the `@starter/` package scope across the repo before adding workspace dependencies, then run `pnpm install`.
 3. Replace this README's title and description.
 4. Replace the sample announcements slice with your first real feature.
-5. Keep [AGENTS.md](AGENTS.md) and this README current when the architecture or commands change.
+5. Keep [AGENTS.md](AGENTS.md), [docs/](docs) and this README current when the architecture or commands change.
 
 ## Prerequisites
 

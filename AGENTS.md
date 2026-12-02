@@ -1,131 +1,88 @@
-# Repository guide
+# Working on template (for agents)
 
-Local-first TypeScript starter: React web, Expo mobile, Fastify API, PostgreSQL and an optional MCP server, in a pnpm + Turborepo workspace. Announcements are a replaceable reference slice. Product purpose, users and non-goals: [PRODUCT.md](PRODUCT.md).
+A GitHub template repo: a local-first TypeScript starter with a React + Vite web app, an Expo mobile app, a Fastify API, PostgreSQL (Kysely) and an optional MCP server, in a pnpm + Turborepo workspace. Workspace scope is `@starter/*`; announcements are a replaceable reference slice. [README.md](README.md) is the human guide, including the steps for starting a new project from it.
 
-## Architecture
+## Commands
 
-```mermaid
-flowchart LR
-  K[packages/contracts] --> W[apps/web]
-  K --> M[apps/mobile]
-  K --> A[apps/api]
-  K --> X[apps/mcp]
-  K --> C[packages/api-client]
-  W --> C
-  M --> C
-  X --> C
-  C -->|HTTP| A
-  A -->|Kysely| P[(PostgreSQL)]
-  A -.-> N[announcements: replaceable reference slice]
-```
+Needs Node 24.21.0, pnpm 11.26.0 (Corepack) and Docker for PostgreSQL. All details in [docs/development.md](docs/development.md).
 
-Request flow: route (validate against contract schemas, authenticate) → service (authorize, business logic) → repository (Kysely) → PostgreSQL (`users`, `auth_tokens`, `announcements`). Errors are returned as `{ error: { code, message } }`.
+| What                      | Command                                                                                                 |
+| ------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Lint                      | `pnpm lint`                                                                                             |
+| Types                     | `pnpm typecheck`                                                                                        |
+| Tests                     | `pnpm test` (`pnpm test:integration` needs PostgreSQL; `pnpm test:e2e` needs Chromium and a seeded API) |
+| Format, dead code, layout | `pnpm format:check`, `pnpm knip`, `pnpm check:structure`                                                |
+| Everything CI runs        | `pnpm verify:fast` (no Docker) or `pnpm verify` (Docker, `.env`, Chromium)                              |
+| Build                     | `pnpm build`                                                                                            |
+| Dev                       | `pnpm db:up && pnpm db:migrate && pnpm db:seed`, then `pnpm dev` (web :5173, API :3000)                 |
 
-### Auth
+## Read before you change
 
-- Roles are `user` and `admin`. Registration creates a `user`. Announcement routes require authentication; publishing requires `admin`, checked in the service.
-- Passwords use argon2id. Session and mobile tokens are opaque random values; only their SHA-256 hashes are stored.
-- Web: 7-day server-side session in a signed, HttpOnly, SameSite=Lax cookie (`session`, or `__Host-session` when `COOKIE_SECURE=true`). Web register/login and cookie-authenticated mutations require `Origin` to equal `WEB_ORIGIN`.
-- Mobile (`x-client-platform: mobile`): 15-minute bearer access token and 30-day rotating refresh token, kept in SecureStore. Reusing a spent refresh token revokes its token family.
-- MCP: stdio server that sends `MCP_ACCESS_TOKEN`, a mobile access token, as a bearer token. It does not refresh it.
-- `COOKIE_SECURE=false` is accepted only when `WEB_ORIGIN` is `localhost` or `127.0.0.1`.
+- **What it is for:** [PRODUCT.md](PRODUCT.md). It is a deliberate fill-in template for projects created from this repo: leave its comments and empty sections as they are here, and fill it in only in a new project made from the template.
+- **How it's built (diagram, auth, directory map, import rules):** [docs/architecture.md](docs/architecture.md).
+- **Setup, run, test and gate details:** [docs/development.md](docs/development.md).
+- **Decisions, upkeep log and known gaps:** [docs/setup-notes.md](docs/setup-notes.md). Original build plan: [typescript-app-starter-template.md](typescript-app-starter-template.md).
 
-## Directory map
+## Rules
 
-| Path                         | Contents                                                                                                |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `apps/api/src/routes/`       | Fastify routes; `schema.ts` converts Zod to JSON Schema                                                 |
-| `apps/api/src/services/`     | Business logic                                                                                          |
-| `apps/api/src/`              | `deps.ts` (composition root), `app.ts`, `server.ts`, `config.ts` (env), `docs.ts` (Scalar), `errors.ts` |
-| `apps/api/src/auth/`         | Hashing and token primitives                                                                            |
-| `apps/api/src/db/`           | Connection, row types, CLI, `migrations/`, `seeds/`                                                     |
-| `apps/api/src/repositories/` | Kysely queries                                                                                          |
-| `apps/api/test/`             | API tests; `pglite.ts` helper, `postgres.integration.test.ts`                                           |
-| `apps/web/`                  | React + Vite app in `src/`; Playwright specs and snapshots in `e2e/`                                    |
-| `apps/mobile/`               | Expo Router screens in `app/`, logic in `src/`, Jest tests in `test/`, manual smoke flow `MAESTRO.md`   |
-| `apps/mcp/`                  | MCP server (`list_announcements`, `publish_announcement`)                                               |
-| `packages/contracts/`        | Zod transport schemas and types                                                                         |
-| `packages/api-client/`       | Typed HTTP client                                                                                       |
-| `scripts/`                   | `check-structure.mjs`, `verify-browser.mjs`, `lint-staged-tests.mjs`                                    |
-| Root                         | `compose.yaml` (PostgreSQL), `turbo.json`, `pnpm-workspace.yaml` (version catalog), `.env.example`      |
+- **CI exists** (`.github/workflows/ci.yml`: frozen install, Chromium, `pnpm verify`). Pre-commit (Husky) runs lint-staged, related tests and `knip`. Run `pnpm verify:fast` before you push; a PR is green when `pnpm verify` passes.
+- Use pnpm only, at the pinned versions. Do not create a shared package until two consumers need a stable boundary.
+- Web, mobile and MCP call the API only through `packages/api-client`; routes validate with contract schemas, services hold business logic, repositories own Kysely and SQL. ESLint enforces the import rules; no explicit `any`.
+- `check:structure` fails on the words `todo`, `awilix`, `drizzle` or `nx` in source or JSON/YAML under `apps/` and `packages/`, and on a `.mcp.json` or `CLAUDE.md` at the root.
+- Keep README, `docs/` and the env examples current when commands or architecture change. Never commit `.env` or real secrets; the seeded password is for local use only.
+- Template repo: keep it generic. Nothing runs from the main checkout and there is no deploy.
 
-## Setup and run
+<!-- shared-rules:start v=246e2137 (synced from Hawkeye skills/project-setup/agent-files/shared-rules.md; edit it there) -->
+## Shared rules (every project)
 
-Needs Node `24.21.0`, Corepack/pnpm `11.26.0`, and Docker for PostgreSQL.
+Every repo carries the same copy of this section, so each one works on its own without user-global instructions. Don't edit it here: change the source in Hawkeye (`skills/project-setup/agent-files/shared-rules.md`) and sync it to the repos with `pnpm agent-files`.
 
-```sh
-corepack enable
-pnpm install
-cp .env.example .env                    # replace placeholder secrets
-cp apps/web/.env.example apps/web/.env  # web requires VITE_API_BASE_URL
-pnpm db:up && pnpm db:migrate && pnpm db:seed
-pnpm dev                                # web, mobile, API
-```
+### Memory
 
-| Command         | Notes                                                                      |
-| --------------- | -------------------------------------------------------------------------- |
-| `pnpm dev:mcp`  | Watch mode; stdio clients get no reply (see README). Needs token and API   |
-| `pnpm db:down`  | Stop Compose services                                                      |
-| `pnpm db:logs`  | Follow PostgreSQL logs                                                     |
-| `pnpm db:reset` | Drop, migrate, seed; only a localhost database named `starter` or `*_test` |
-| `pnpm build`    | Build apps and packages (mobile: `expo export --platform all`)             |
+- Shared memory is **Basic Memory** (MCP server `basic-memory`, project `memory`), used by Claude Code, Codex, pi and Hermes on every machine, so work can move between agents.
+- Before starting, search it for this repo (`bm_search`, then `bm_read` or `bm_context`). Recent sessions from other agents are there.
+- Save durable facts, decisions and preferences with `bm_write` into `<repo>/notes/` (the git repo's name; a worktree counts as its repo), or `global/notes/` when they aren't tied to one repo. Read first and update an existing note instead of adding a near-duplicate. Session notes are captured automatically; don't write them by hand.
+- Decisions and known gaps about this repo's own setup also go in `docs/setup-notes.md`.
 
-- Web: `http://localhost:5173`. API: `http://localhost:3000` (`API_PORT`).
-- API docs: `/docs` on the API, only when `NODE_ENV=development` (set by the API `dev` script).
-- A physical device needs `EXPO_PUBLIC_API_BASE_URL` set to the machine's LAN address.
-- Seeded logins: `user@starter.local` and `admin@starter.local`, password `StarterPass123!`.
+### Project docs
 
-## Test, lint, typecheck
+Every repo has the same docs, and `AGENTS.md` links them under **Read before you change**:
 
-| Command                 | Runs                                           | Needs                                              |
-| ----------------------- | ---------------------------------------------- | -------------------------------------------------- |
-| `pnpm lint`             | ESLint in every app and package                |                                                    |
-| `pnpm typecheck`        | TypeScript in every app and package            |                                                    |
-| `pnpm test`             | Vitest; Jest for mobile                        | See note below                                     |
-| `pnpm format:check`     | Prettier check (`pnpm format` writes)          |                                                    |
-| `pnpm knip`             | Unused files, exports and dependencies         |                                                    |
-| `pnpm check:structure`  | Required files/workspaces, stale paths/names   |                                                    |
-| `pnpm test:integration` | API `*.integration.test.ts`                    | Running PostgreSQL, `.env`                         |
-| `pnpm test:e2e`         | Web build, then Playwright except `@visual`    | Chromium, running API, seeded database (see below) |
-| `pnpm test:visual`      | Web build, then `@visual` screenshots (mocked) | Chromium                                           |
+- `PRODUCT.md`: what the product is, who it's for, what it must and must never do. Product truth; read it before changing behaviour.
+- `docs/architecture.md`: how it's built: layers and where code goes, data flow, storage, integrations, and the decisions behind them.
+- `docs/setup-notes.md`: decisions about tooling, the upkeep log, known gaps.
+- `README.md`: how a person runs it.
 
-- One workspace: `pnpm --filter @starter/<name> <lint|typecheck|test>`.
-- `pnpm test` also picks up the PostgreSQL integration test. It skips itself unless `DATABASE_URL` is in the environment and names a localhost `starter` or `*_test` database.
-- Install Chromium: `pnpm --filter @starter/web exec playwright install chromium`.
-- Playwright starts Vite on `127.0.0.1:5173` but not the API. For `test:e2e`, the API must allow `WEB_ORIGIN=http://127.0.0.1:5173`. `node --env-file-if-exists=.env scripts/verify-browser.mjs` starts such an API, then runs both Playwright suites; the database must already be migrated and seeded.
+When a change alters what one of these says, update it in the same PR. Keep `AGENTS.md` to what an agent needs every session and link the rest.
 
-## Checks that must pass
+### How work is done
 
-| Gate                            | Runs                                                                                                                                       |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm verify:fast`              | `check:structure`, `format:check`, `lint`, `typecheck`, `knip`, `test`                                                                     |
-| `pnpm verify`                   | `verify:fast`, `db:up`, `db:migrate`, `db:seed`, `test:integration`, `scripts/verify-browser.mjs`, `build`. Needs Docker, `.env`, Chromium |
-| Pre-commit (`.husky/`)          | lint-staged (Prettier, ESLint with zero warnings, related tests on staged files), then `knip`                                              |
-| CI (`.github/workflows/ci.yml`) | On push, pull request and manual dispatch: frozen-lockfile install, Chromium install, `pnpm verify`                                        |
+- A change that ends in a PR follows the `develop` skill. The development skills (`explorer`, `designer`, `design-reviewer`, `developer`, `code-reviewer`, `qa-tester`, `learner`) live in `ugudlado/agent-skills` (`~/code/agent-skills`); improve them there, not in a copy.
+- New projects, setup gaps, security reviews and upkeep (PR triage, green checks, branch cleanup) follow Hawkeye's `skills/project-setup` skill.
+- Keep the main checkout on `main` with no uncommitted changes. Do branch work in a worktree inside the repo's own `.tmp/` folder (`git worktree add .tmp/<slug> -b <branch>`; `.tmp/` is git-ignored). Repo scratch files go in `.tmp/` too.
+- Commit, push, open or merge a PR only when asked. Run the repo's checks (the Commands above) before calling a PR ready; when the repo has no CI, paste the local results in the PR.
+- After a merge, delete the branch locally and on `origin`. When cleaning up, compare a branch's content with `main`: `git branch --merged` misses squash merges.
+- The repo is self-sufficient: the rules, plugins and MCP servers it needs are declared in it (`AGENTS.md`, `.claude/settings.json`, `.mcp.json`), not in user-global config. `AGENTS.md` is the one instruction file every agent reads; there is no `CLAUDE.md`.
+- Skills are installed per repo with `npx skills` and pinned in `skills-lock.json` (committed); `.agents/skills/` and the `.claude/skills/<name>` links are git-ignored. After cloning, and in each new `.tmp/<slug>` worktree (both folders are git-ignored), restore them with `npx -y skills@1.10.0 install -a claude-code codex -y`. Never install skills globally (`-g`).
 
-`check:structure` fails if source or JSON/YAML under `apps/` or `packages/` contains the word `todo`, `awilix`, `drizzle` or `nx` (any case), or if `.mcp.json` exists.
+### Working rules
 
-## Conventions
+- When a constraint is ambiguous (units, types, API shape), state your assumption before building.
+- Before a destructive or scope-expanding change (deleting files or branches, changing tracked config), say why and check there isn't a smaller fix.
+- Check versions, libraries and external APIs in their docs or on the web, not from memory. Before planning tests, check the test tooling is actually installed.
+- Secrets are never printed, logged or committed. Keep `.env*` ignored and an `.env.example` instead.
+- Flag a security issue outside the task's scope; don't fix it silently.
+- If you don't know, say so and say how you'd find out.
+- In a sandbox, `gh` and `git push` can fail with a TLS error (`x509: OSStatus -26276`), and tests that bind a local port fail when port binding is blocked. Re-run those outside the sandbox before calling it a bug.
 
-### Toolchain and workspace
+### Communication
 
-- Use pnpm only.
-- Pinned: Node `24.21.0`, pnpm `11.26.0`, TypeScript `6.0.3`, Turbo `2.10.12`, ESLint and `@eslint/js` `9.39.5`, Prettier `3.9.6`, Knip `6.35.1`, Husky `9.1.7`, lint-staged `17.5.1`.
-- The initial workspace is `apps/web`, `apps/mobile`, `apps/api`, `apps/mcp`, `packages/contracts` and `packages/api-client`. Do not create a shared package until two consumers need a stable ownership boundary.
+- Short by default, conclusions first. No filler. Don't play down technical risk.
+- Disagree when you have a reason, and say how sure you are. When something is unclear, ask one focused question.
 
-### Architecture and imports
+### Models
 
-- `packages/contracts` owns JSON-schema-representable Zod transport contracts. Database row types stay in `apps/api`.
-- `packages/api-client` depends on contracts and accepts an injected `fetch`.
-- Web, mobile and MCP call the API through the client. They do not import API routes, services, repositories or DB modules.
-- API routes validate boundary input, authenticate callers, call services and return contract-shaped responses.
-- Scalar development docs derive from Fastify route schemas; do not maintain a separate API spec by hand.
-- Services are direct async functions with narrow `Pick<Deps, ...>` dependencies. Repositories are factory functions. Use `makeDeps(db, overrides?)` as the composition root; do not add a container.
-- Kysely, SQL, migrations, seeds and the PostgreSQL connection stay in API repositories and DB setup.
-- ESLint rejects API imports from clients, `kysely` and DB module imports from services, and explicit `any` (root config; mobile has its own).
-
-### Data and tests
-
-- One seed baseline serves `development`, `demo` and `e2e`. Keep it deterministic and idempotent; inject clocks (`deps.clock`) where stable time matters.
-- Vitest for contracts, API client, services, repositories, MCP and web. Jest/jest-expo for mobile.
-- `app.inject()` for API HTTP tests, PGlite for fast database feedback, Compose PostgreSQL for integration parity, Playwright for web E2E and visual checks.
+- **Opus drives**: it orchestrates, plans, scopes, integrates and makes the decisions.
+- **Fable reviews**: plans before implementation, and code and PRs before merge.
+- **Smaller models execute**: Sonnet by default, Haiku for mechanical edits, Opus for judgment-heavy execution (cross-cutting refactors, tricky merges, subtle debugging). The driver checks their result (runs the checks, reads the diff) before committing.
+<!-- shared-rules:end -->
