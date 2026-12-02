@@ -64,7 +64,7 @@ pnpm dev                                # web, mobile, API
 
 | Command         | Notes                                                                      |
 | --------------- | -------------------------------------------------------------------------- |
-| `pnpm dev:mcp`  | Not part of `pnpm dev`; needs `MCP_ACCESS_TOKEN` and a running API         |
+| `pnpm dev:mcp`  | Watch mode; stdio clients get no reply (see README). Needs token and API   |
 | `pnpm db:down`  | Stop Compose services                                                      |
 | `pnpm db:logs`  | Follow PostgreSQL logs                                                     |
 | `pnpm db:reset` | Drop, migrate, seed; only a localhost database named `starter` or `*_test` |

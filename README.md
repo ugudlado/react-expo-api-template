@@ -65,7 +65,13 @@ curl -s http://localhost:3000/auth/login \
   -d '{"email":"admin@starter.local","password":"StarterPass123!"}'
 ```
 
-Put the returned `accessToken` in `.env` as `MCP_ACCESS_TOKEN`, then run `pnpm dev:mcp`. Do not commit it.
+Put the returned `accessToken` in `.env` as `MCP_ACCESS_TOKEN`. Do not commit it. Then have your MCP client launch this from the repo root:
+
+```sh
+node --env-file=.env apps/mcp/node_modules/tsx/dist/cli.mjs apps/mcp/src/index.ts
+```
+
+`pnpm dev:mcp` runs the same server in watch mode for editing it. Watch mode treats stdin input as a restart request, so do not point a client at it.
 
 ### Troubleshooting
 
