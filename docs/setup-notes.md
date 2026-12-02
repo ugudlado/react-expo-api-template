@@ -8,6 +8,7 @@ Decisions about template's tooling and checks, the upkeep log, and gaps that are
 - The old `AGENTS.md` repo part (architecture, directory map, setup, checks, conventions) moved to `docs/architecture.md` and `docs/development.md`; `AGENTS.md` is now the short rules and links. README links updated.
 - `CLAUDE.md` (it only held `@AGENTS.md`) is deleted. `scripts/check-structure.mjs` used to require it, so that check now fails if a `CLAUDE.md` exists instead.
 - `PRODUCT.md` is deliberately left as an unfilled template for projects created from this repo, and `AGENTS.md` says so. `check:structure` requires the file to exist.
+- `AGENTS.md` is in `.prettierignore`: its shared-rules block is synced verbatim from Hawkeye and must not be reformatted.
 - Skills are pinned per repo in `skills-lock.json`; `.agents/skills` and `.claude/skills` links are git-ignored.
 
 ## Known gaps (not filled on purpose)

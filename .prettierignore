@@ -12,3 +12,5 @@ apps/mobile/expo-env.d.ts
 .worktrees/
 .tmp/
 pnpm-lock.yaml
+# the shared-rules block is synced verbatim from Hawkeye
+AGENTS.md
